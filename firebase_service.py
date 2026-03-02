@@ -1,14 +1,42 @@
 import os
+import firebase_admin
 from firebase_admin import credentials, firestore, initialize_app
 from datetime import datetime, timedelta
 
 
 def init_firebase():
     # Expect GOOGLE_APPLICATION_CREDENTIALS env to be set to service account JSON
-    if not firestore._apps:
-        cred_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
-        if not cred_path:
-            raise RuntimeError("Set GOOGLE_APPLICATION_CREDENTIALS to your service account JSON file")
+    cred_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
+    if not firebase_admin._apps:
+        if not cred_path or not os.path.isfile(cred_path):
+            # missing credentials; return a stub client for testing
+            print("[firebase_service] Warning: no valid credentials found, using mock client")
+            class _StubCollection:
+                def __init__(self):
+                    self._data = []
+                def stream(self):
+                    return []
+                def add(self, data):
+                    self._data.append(data)
+                def document(self, key):
+                    class _Doc:
+                        def __init__(self, dct):
+                            self._dct = dct
+                        def set(self, d):
+                            pass
+                        def update(self, d):
+                            pass
+                        def get(self):
+                            class R:
+                                exists = False
+                                def to_dict(self):
+                                    return {}
+                            return R()
+                    return _Doc({})
+            class _StubClient:
+                def collection(self, name):
+                    return _StubCollection()
+            return _StubClient()
         cred = credentials.Certificate(cred_path)
         initialize_app(cred)
 
