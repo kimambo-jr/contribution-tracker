@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contribution Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .alert {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .section {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 20px;
+        }
+        .section:last-child {
+            border-bottom: none;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        a button {
+            padding: 6px 12px;
+            font-size: 12px;
+            background-color: #28a745;
+            text-decoration: none;
+        }
+        a button:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Monthly Contribution Tracker</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="section">
+            <h2>➕ Add New User</h2>
+            <form method="post">
+                <div class="form-group">
+                    <label for="email">Email Address:</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Monthly Amount:</label>
+                    <input type="number" id="amount" name="amount" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number (with country code, e.g., +1234567890):</label>
+                    <input type="text" id="phone" name="phone" placeholder="+1234567890">
+                </div>
+
+                <div class="form-group">
+                    <label for="notification_method">Notification Method:</label>
+                    <select id="notification_method" name="notification_method" required>
+                        <option value="email">📧 Email</option>
+                        <option value="sms">📱 SMS</option>
+                        <option value="whatsapp">💬 WhatsApp</option>
+                    </select>
+                </div>
+
+                <button type="submit">Add User</button>
+            </form>
+        </div>
+
+        <div class="section">
+            <h2>✅ Record Contribution</h2>
+            <form action="{{ url_for('contribute') }}" method="post">
+                <div class="form-group">
+                    <label for="contrib_email">Email (which user contributed):</label>
+                    <input type="email" id="contrib_email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contrib_amount">Amount:</label>
+                    <input type="number" id="contrib_amount" name="amount" step="0.01" required>
+                </div>
+
+                <button type="submit">Record Contribution</button>
+            </form>
+        </div>
+
+        <div class="section">
+            <h2>👥 Existing Users</h2>
+            {% if users %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Email</th>
+                        <th>Monthly Amount</th>
+                        <th>Phone</th>
+                        <th>Notification Method</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for u in users %}
+                    <tr>
+                        <td>{{ u.email }}</td>
+                        <td>${{ "%.2f" | format(u.monthly_amount) }}</td>
+                        <td>{{ u.phone if u.phone else "—" }}</td>
+                        <td>
+                            {% if u.notification_method == 'email' %}
+                                📧 Email
+                            {% elif u.notification_method == 'sms' %}
+                                📱 SMS
+                            {% elif u.notification_method == 'whatsapp' %}
+                                💬 WhatsApp
+                            {% else %}
+                                {{ u.notification_method }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{{ url_for('edit_user', email=u.email) }}"><button type="button">✏️ Edit</button></a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <p><em>No users yet. Add one above!</em></p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
